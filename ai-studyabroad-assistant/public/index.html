@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Abroad Assistant</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        /* Landing Page */
+        .landing {
+            min-height: 100vh;
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            margin: 2rem 0 1rem 0;
+        }
+        .gradient-text {
+            background: linear-gradient(45deg, #ffd89b, #19547b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+        }
+        .btn {
+            background: white;
+            color: #667eea;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 1rem;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        /* Auth Forms */
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .auth-box {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+        .auth-box input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        /* Dashboard */
+        .dashboard {
+            min-height: 100vh;
+            background: #f8fafc;
+            padding: 2rem;
+        }
+        .countries {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        .country-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .country-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .flag {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Chat */
+        .chat-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        .message {
+            margin: 1rem 0;
+            padding: 1rem;
+            border-radius: 15px;
+            max-width: 70%;
+        }
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+        }
+        .ai-message {
+            background: #f1f5f9;
+            color: #334155;
+        }
+        .chat-input {
+            display: flex;
+            padding: 1rem;
+            border-top: 1px solid #e2e8f0;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            margin-right: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // API functions
+        const api = {
+            async signup(userData) {
+                const response = await fetch('/api/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+                return await response.json();
+            },
+            async login(email, password) {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                return await response.json();
+            },
+            async sendMessage(message, country, token) {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': token
+                    },
+                    body: JSON.stringify({ message, country })
+                });
+                return await response.json();
+            }
+        };
+
+        // Landing Component
+        function Landing({ onGetStarted }) {
+            return (
+                <div className="landing">
+                    <div className="hero">
+                        <h1>AI Study Abroad Assistant</h1>
+                        <p className="gradient-text" style={{fontSize: '1.5rem', marginBottom: '2rem'}}>
+                            Your Smart Guide to Studying in USA, UK, Canada & Australia
+                        </p>
+                        <button className="btn" onClick={onGetStarted}>
+                            Start Your Journey 🚀
+                        </button>
+                    </div>
+                    <div style={{marginTop: '3rem'}}>
+                        <h2>Features</h2>
+                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '1rem'}}>
+                            {['🤖 AI-Powered Answers', '🌍 4 Countries', '📚 Document-Based', '💬 Smart Chat'].map(feature => (
+                                <div key={feature} style={{background: 'rgba(255,255,255,0.1)', padding: '1rem', borderRadius: '10px'}}>
+                                    {feature}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Login Component
+        function Login({ onSwitchToSignup, onLogin }) {
+            const [form, setForm] = useState({ email: '', password: '' });
+            
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                const result = await api.login(form.email, form.password);
+                if (result.success) {
+                    onLogin(result.user, result.token);
+                } else {
+                    alert(result.error || 'Login failed');
+                }
+            };
+            
+            return (
+                <div className="auth-container">
+                    <div className="auth-box">
+                        <h2 style={{textAlign: 'center', marginBottom: '2rem', color: '#334155'}}>Welcome Back</h2>
+                        <form onSubmit={handleSubmit}>
+                            <input 
+                                type="email" 
+                                placeholder="Email" 
+                                value={form.email}
+                                onChange={(e) => setForm({...form, email: e.target.value})}
+                                required 
+                            />
+                            <input 
+                                type="password" 
+                                placeholder="Password" 
+                                value={form.password}
+                                onChange={(e) => setForm({...form, password: e.target.value})}
+                                required 
+                            />
+                            <button type="submit" className="btn" style={{width: '100%'}}>Sign In</button>
+                        </form>
+                        <p style={{textAlign: 'center', marginTop: '1rem', color: '#64748b'}}>
+                            Don't have an account?{' '}
+                            <button onClick={onSwitchToSignup} style={{background: 'none', border: 'none', color: '#667eea', cursor: 'pointer'}}>
+                                Sign up
+                            </button>
+                        </p>
+                    </div>
+                </div>
+            );
+        }
+
+        // Signup Component
+        function Signup({ onSwitchToLogin, onSignup }) {
+            const [form, setForm] = useState({ name: '', email: '', password: '' });
+            
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                const result = await api.signup(form);
+                if (result.success) {
+                    onSignup(result.user, result.token);
+                } else {
+                    alert(result.error || 'Signup failed');
+                }
+            };
+            
+            return (
+                <div className="auth-container">
+                    <div className="auth-box">
+                        <h2 style={{textAlign: 'center', marginBottom: '2rem', color: '#334155'}}>Create Account</h2>
+                        <form onSubmit={handleSubmit}>
+                            <input 
+                                type="text" 
+                                placeholder="Full Name" 
+                                value={form.name}
+                                onChange={(e) => setForm({...form, name: e.target.value})}
+                                required 
+                            />
+                            <input 
+                                type="email" 
+                                placeholder="Email" 
+                                value={form.email}
+                                onChange={(e) => setForm({...form, email: e.target.value})}
+                                required 
+                            />
+                            <input 
+                                type="password" 
+                                placeholder="Password" 
+                                value={form.password}
+                                onChange={(e) => setForm({...form, password: e.target.value})}
+                                required 
+                            />
+                            <button type="submit" className="btn" style={{width: '100%'}}>Create Account</button>
+                        </form>
+                        <p style={{textAlign: 'center', marginTop: '1rem', color: '#64748b'}}>
+                            Already have an account?{' '}
+                            <button onClick={onSwitchToLogin} style={{background: 'none', border: 'none', color: '#667eea', cursor: 'pointer'}}>
+                                Sign in
+                            </button>
+                        </p>
+                    </div>
+                </div>
+            );
+        }
+
+        // Dashboard Component
+        function Dashboard({ user, onOpenChat, onLogout }) {
+            const countries = [
+                { id: 'usa', name: 'United States', flag: '🇺🇸', color: 'linear-gradient(135deg, #dc2626, #2563eb)' },
+                { id: 'uk', name: 'United Kingdom', flag: '🇬🇧', color: 'linear-gradient(135deg, #2563eb, #dc2626)' },
+                { id: 'canada', name: 'Canada', flag: '🇨🇦', color: 'linear-gradient(135deg, #dc2626, #ffffff)' },
+                { id: 'australia', name: 'Australia', flag: '🇦🇺', color: 'linear-gradient(135deg, #2563eb, #dc2626)' }
+            ];
+            
+            return (
+                <div className="dashboard">
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem'}}>
+                        <h1 style={{color: '#1e293b'}}>Welcome, {user.name}!</h1>
+                        <button onClick={onLogout} className="btn" style={{background: '#ef4444', color: 'white'}}>Logout</button>
+                    </div>
+                    
+                    <h2 style={{color: '#475569', marginBottom: '1rem'}}>Choose Your Study Destination</h2>
+                    <p style={{color: '#64748b', marginBottom: '2rem'}}>Select a country to start chatting with AI assistant</p>
+                    
+                    <div className="countries">
+                        {countries.map(country => (
+                            <div 
+                                key={country.id} 
+                                className="country-card"
+                                onClick={() => onOpenChat(country.id)}
+                                style={{background: country.color, color: 'white'}}
+                            >
+                                <div className="flag">{country.flag}</div>
+                                <h3>{country.name}</h3>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        // Chat Component
+        function Chat({ country, user, onBack }) {
+            const [messages, setMessages] = useState([]);
+            const [input, setInput] = useState('');
+            const [loading, setLoading] = useState(false);
+            
+            const countryNames = {
+                usa: 'United States',
+                uk: 'United Kingdom', 
+                canada: 'Canada',
+                australia: 'Australia'
+            };
+            
+            const sendMessage = async () => {
+                if (!input.trim()) return;
+                
+                const userMessage = { type: 'user', content: input, time: new Date() };
+                setMessages(prev => [...prev, userMessage]);
+                setInput('');
+                setLoading(true);
+                
+                const token = localStorage.getItem('token');
+                const result = await api.sendMessage(input, country, token);
+                
+                if (result.success) {
+                    setMessages(prev => [...prev, { 
+                        type: 'ai', 
+                        content: result.response, 
+                        time: new Date() 
+                    }]);
+                }
+                setLoading(false);
+            };
+            
+            return (
+                <div className="dashboard">
+                    <div style={{display: 'flex', alignItems: 'center', marginBottom: '2rem'}}>
+                        <button onClick={onBack} className="btn" style={{marginRight: '1rem'}}>← Back</button>
+                        <h1 style={{color: '#1e293b'}}>Chat about {countryNames[country]} {countryNames[country]?.flag}</h1>
+                    </div>
+                    
+                    <div className="chat-container">
+                        <div className="chat-messages">
+                            {messages.map((msg, index) => (
+                                <div key={index} className={`message ${msg.type === 'user' ? 'user-message' : 'ai-message'}`}>
+                                    {msg.content}
+                                </div>
+                            ))}
+                            {loading && (
+                                <div className="message ai-message">
+                                    <em>AI is thinking...</em>
+                                </div>
+                            )}
+                        </div>
+                        <div className="chat-input">
+                            <input 
+                                type="text"
+                                placeholder="Ask about visas, costs, universities..."
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                            />
+                            <button onClick={sendMessage} className="btn">Send</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Main App Component
+        function App() {
+            const [currentView, setCurrentView] = useState('landing');
+            const [user, setUser] = useState(null);
+            const [selectedCountry, setSelectedCountry] = useState(null);
+            
+            useEffect(() => {
+                const token = localStorage.getItem('token');
+                const userData = localStorage.getItem('user');
+                if (token && userData) {
+                    setUser(JSON.parse(userData));
+                    setCurrentView('dashboard');
+                }
+            }, []);
+            
+            const handleLogin = (userData, token) => {
+                setUser(userData);
+                localStorage.setItem('token', token);
+                localStorage.setItem('user', JSON.stringify(userData));
+                setCurrentView('dashboard');
+            };
+            
+            const handleSignup = (userData, token) => {
+                setUser(userData);
+                localStorage.setItem('token', token);
+                localStorage.setItem('user', JSON.stringify(userData));
+                setCurrentView('dashboard');
+            };
+            
+            const handleLogout = () => {
+                setUser(null);
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                setCurrentView('landing');
+            };
+            
+            const handleOpenChat = (country) => {
+                setSelectedCountry(country);
+                setCurrentView('chat');
+            };
+            
+            return (
+                <div className="app">
+                    {currentView === 'landing' && <Landing onGetStarted={() => setCurrentView('login')} />}
+                    {currentView === 'login' && (
+                        <Login 
+                            onSwitchToSignup={() => setCurrentView('signup')}
+                            onLogin={handleLogin}
+                        />
+                    )}
+                    {currentView === 'signup' && (
+                        <Signup 
+                            onSwitchToLogin={() => setCurrentView('login')}
+                            onSignup={handleSignup}
+                        />
+                    )}
+                    {currentView === 'dashboard' && user && (
+                        <Dashboard 
+                            user={user}
+                            onOpenChat={handleOpenChat}
+                            onLogout={handleLogout}
+                        />
+                    )}
+                    {currentView === 'chat' && user && (
+                        <Chat 
+                            country={selectedCountry}
+                            user={user}
+                            onBack={() => setCurrentView('dashboard')}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
